@@ -1,0 +1,16 @@
+# HouseWaves Astound 2S (Series 3 PCB) overrides
+
+# I2S audio pins (LRCLK=16, BCLK=15, DOUT=7)
+CONFIG_I2S_SCK_IO=-1
+CONFIG_I2S_BCK_IO=15
+CONFIG_I2S_WS_IO=16
+CONFIG_I2S_DO_IO=7
+
+# TAS5825M I2C + Enable (PDN=4, SDA=6, SCL=5)
+CONFIG_DAC_I2C_SDA=6
+CONFIG_DAC_I2C_SCL=5
+CONFIG_DAC_PDN_GPIO=4
+
+# Disable hardware not present on Series 3 (also frees GPIO5/6 from W5500)
+# CONFIG_ETH_W5500_ENABLED is not set
+# CONFIG_DISPLAY_ENABLED is not set

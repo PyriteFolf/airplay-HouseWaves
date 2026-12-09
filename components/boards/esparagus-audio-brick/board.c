@@ -142,11 +142,38 @@ static void spkfault_task(void *arg) {
 }
 #endif /* BOARD_SPKFAULT_GPIO >= 0 */
 
+
+// HouseWaves Astound 2S (Series 3): CH224K USB-C PD trigger (capped at 15V)
+// CFG1=GPIO42 (HIGH=5V, LOW=9-20V), CFG2=GPIO40, CFG3=GPIO41
+// 15V: CFG1=0, CFG2=1, CFG3=1 (20V is 0,1,0 and causes 85-100C CPU temps - DO NOT USE)
+static void init_ch224k_pd_15v(void) {
+  gpio_config_t io_conf = {
+      .pin_bit_mask = (1ULL << 42) | (1ULL << 40) | (1ULL << 41),
+      .mode = GPIO_MODE_OUTPUT,
+      .pull_up_en = GPIO_PULLUP_DISABLE,
+      .pull_down_en = GPIO_PULLDOWN_DISABLE,
+      .intr_type = GPIO_INTR_DISABLE,
+  };
+  gpio_config(&io_conf);
+
+  // Start safely at 5V, pre-set CFG2/CFG3 for 15V, then pull CFG1 LOW
+  gpio_set_level(42, 1);
+  gpio_set_level(40, 1);
+  gpio_set_level(41, 1);
+  vTaskDelay(pdMS_TO_TICKS(50));
+  gpio_set_level(42, 0);
+  vTaskDelay(pdMS_TO_TICKS(100));
+  ESP_LOGI(TAG, "CH224K USB-C PD configured for 15V max (GPIO42=0, 40=1, 41=1)");
+}
+
 esp_err_t iot_board_init(void) {
   if (s_board_initialized) {
     ESP_LOGW(TAG, "Board already initialized");
     return ESP_OK;
   }
+
+  // Negotiate 15V USB-C PD via CH224K before bringing up the amp
+  init_ch224k_pd_15v();
 
   // Register and initialize DAC
   dac_register(&dac_tas58xx_ops);
