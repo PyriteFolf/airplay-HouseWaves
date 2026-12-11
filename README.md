@@ -6,43 +6,105 @@ Unofficial [airplay-esp32](https://github.com/rbouteiller/airplay-esp32) firmwar
 - **MCU / Amp:** ESP32-S3 (8MB Flash, 8MB Octal PSRAM) + TAS5825M DSP Amp
 - **USB-C PD:** CH224K capped at **15V max** (`GPIO42=0, GPIO40=1, GPIO41=1`) to prevent overheating
 
+> [!CAUTION]
+> **Load the crossover file (Step 4) BEFORE playing any audio.** The Astound 2S is actively bi-amped (`OUT_A` = Tweeter, `OUT_B` = Woofer). Playing audio without the crossover loaded can damage the tweeter.
+
 ---
 
-## Flashing a New Speaker
+## Before You Start
 
-### Prerequisites
-- Python with `esptool` installed (`pip install esptool`)
-- USB-C data cable connected to your PC
-- Download `astound2s_airplay2_merged.bin` and `astound2s_crossover_lr4.json` from the [Latest Release](https://github.com/PyriteFolf/airplay-HouseWaves/releases/latest)
+1. **Get a USB-C data cable** (not a charge-only cable) to connect the speaker to your computer.
+2. **Download the firmware files** from the [Latest Release](https://github.com/PyriteFolf/airplay-HouseWaves/releases/latest):
+   - `astound2s_airplay2_merged.bin`
+   - `astound2s_crossover_lr4.json`
+3. Put both files in an easy-to-find folder (like your **Downloads** folder).
 
-### 1. Back Up Stock Firmware (Recommended)
-Replace `COM4` with your speaker's serial port:
+---
+
+## Step 1: Back Up & Flash the Firmware
+
+You have two ways to flash the speaker:
+- **Method A (Recommended):** Uses the command line so you can **back up your original HouseWaves firmware first**.
+- **Method B (No Command Line):** Flashes directly from Chrome or Edge in a few clicks (does not create a backup).
+
+### Method A: Command Line (Recommended — Includes Stock Backup)
+
+#### 1. Install Python & `esptool`
+1. Download and install **Python** from [python.org/downloads](https://www.python.org/downloads/).
+   - **Windows users:** Check the box that says **"Add python.exe to PATH"** at the bottom of the installer before clicking Install.
+2. Open a terminal:
+   - **Windows:** Press the **Windows key**, type `cmd`, and press **Enter** to open Command Prompt.
+   - **Mac:** Press `Cmd + Space`, type `Terminal`, and press **Enter**.
+3. Install `esptool` by typing this command and pressing **Enter**:
+   ```bash
+   pip install esptool
+   ```
+   *(On Mac, if `pip` isn't found, use `pip3 install esptool`.)*
+
+#### 2. Find Your Speaker's Port
+Plug the speaker into your computer with the USB-C data cable.
+- **Windows:** Right-click the **Start** button → **Device Manager** → expand **Ports (COM & LPT)**. Look for a new port like **`USB Serial Device (COM4)`** (yours may be a different number like `COM3` or `COM5`).
+- **Mac:** In Terminal, type `ls /dev/cu.usb*` and press **Enter**. Look for a name like `/dev/cu.usbmodem1101`.
+
+#### 3. Navigate to Your Downloads Folder
+In your terminal, move into the folder where you saved the `.bin` file (usually Downloads):
+```bash
+cd Downloads
+```
+
+#### 4. Back Up Your Original Stock Firmware
+Replace `COM4` with your speaker's port from Step 2 (on Mac, use `python3` and your `/dev/cu.usbmodem...` port):
 ```bash
 python -m esptool --port COM4 --baud 921600 read-flash 0x0 0x800000 astound2s_stock_backup.bin
 ```
+Wait for it to reach **100%**. This saves a full copy of your original HouseWaves firmware as `astound2s_stock_backup.bin` in your Downloads folder—keep this file somewhere safe.
 
-### 2. Flash the Firmware
+#### 5. Flash the New Firmware
+Replace `COM4` with your speaker's port and run:
 ```bash
 python -m esptool --chip esp32s3 --port COM4 --baud 460800 write-flash 0x0 astound2s_airplay2_merged.bin
 ```
+Wait for it to reach **100%** and say `Hard resetting via RTS pin...`.
 
-### 3. Connect to Wi-Fi
-1. Join the **`ESP32-AirPlay-Setup`** Wi-Fi network from your phone or PC.
-2. Open `http://192.168.4.1`, enter your 2.4 GHz Wi-Fi credentials, and save.
+---
+
+### Method B: Easy Browser Flasher (No Command Line, No Backup)
+1. Plug the speaker into your computer with a USB-C data cable.
+2. Open [Espressif's Web Flasher](https://espressif.github.io/esptool-js/) in **Chrome** or **Edge**.
+3. Under **Program**, click **Connect** and select the speaker's USB Serial port.
+4. Once connected, set the **Flash Address** to `0x0`, click **Choose File**, and select `astound2s_airplay2_merged.bin`.
+5. Click **Program** and wait for it to reach 100%.
+
+---
+
+## Step 2: Connect to Wi-Fi
+1. On your phone or computer, join the **`ESP32-AirPlay-Setup`** Wi-Fi network.
+2. Open `http://192.168.4.1` in your browser, enter your **2.4 GHz** Wi-Fi credentials, and save.
 3. Wait for the speaker to reboot and note its new IP address (or use `http://esp32-airplay.local`).
 
-### 4. ⚠️ Load the Tweeter Crossover (BEFORE Playing Audio)
-The Astound 2S is actively bi-amped (`OUT_A` = Tweeter, `OUT_B` = Woofer). **Do not play audio until the crossover is loaded**, or you risk damaging the tweeter.
+---
 
-1. Open `http://<speaker-ip>/bq` in your browser.
+## Step 3: ⚠️ Load the Tweeter Crossover (BEFORE Playing Audio)
+1. Open `http://<speaker-ip>/bq` (or `http://esp32-airplay.local/bq`) in your browser.
 2. Click **Import from file...** (bottom right) and select `astound2s_crossover_lr4.json` (4th-order Linkwitz-Riley 3000 Hz HP / 3250 Hz LP).
 3. Click **Apply** (top left of the Filter Chain).
 4. Click **Commit to flash** (bottom left) and confirm it says `In sync with flash`.
 
-### 5. Power & Playback
-1. Unplug from your PC and connect to your USB-C PD power supply (the Speaker tab should show ~`15.0 V` under Supply).
+---
+
+## Step 4: Power & Playback
+1. Unplug from your computer and connect to your USB-C PD power supply (the **Speaker** tab should show ~`15.0 V` under Supply).
 2. *(Optional)* On the **Speaker** tab, rename the speaker and enable **Sendspin** if using Music Assistant, then click **Restart now**.
 3. *(Optional Stereo Pair)* If using two speakers, set **Output Channel** to **Left** on one speaker and **Right** on the other.
+
+---
+
+## Going Back to Stock Firmware
+Nothing is permanently locked. To restore your speaker to the original HouseWaves firmware, plug it in over USB-C, open your terminal in the folder with your backup file, and run (replacing `COM4` with your port):
+```bash
+python -m esptool --chip esp32s3 --port COM4 --baud 460800 write-flash 0x0 astound2s_stock_backup.bin
+```
+*(You can also flash `astound2s_stock_backup.bin` at address `0x0` using the browser flasher in Method B.)*
 
 ---
 
